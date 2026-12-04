@@ -30,4 +30,15 @@ export class ProjectsService {
             }
         })
     }
+    async findAccessible(userId: string, projectId: string) {
+        return this.prisma.project.findMany({
+            where: {
+                id: projectId,
+                OR: [
+                    { ownerId: userId },
+                    { members: { some: { userId } } }
+                ]
+            }
+        })
+    }
 }
