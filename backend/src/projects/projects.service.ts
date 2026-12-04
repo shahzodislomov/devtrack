@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CreateProjectDto } from './projects.schema.js';
+import { CreateProjectDto, UpdateProjectDto } from './projects.schema.js';
 
 @Injectable()
 export class ProjectsService {
@@ -30,8 +30,20 @@ export class ProjectsService {
             }
         })
     }
+    async findOwned(userId: string, projectId: string) {
+        const project = await this.prisma.project.findFirst({
+            where: {
+                id: projectId,
+                ownerId: userId,
+            }
+        })
+        if (!project) {
+            throw new NotFoundException('Project not found or access denied')
+        }
+        return project
+    }
     async findAccessible(userId: string, projectId: string) {
-        return this.prisma.project.findMany({
+        const project = await this.prisma.project.findFirst({
             where: {
                 id: projectId,
                 OR: [
@@ -39,6 +51,25 @@ export class ProjectsService {
                     { members: { some: { userId } } }
                 ]
             }
+        })
+        if (!project) {
+            throw new NotFoundException('Project not found or access denied')
+        }
+        return project
+    }
+    async update(projectId: string, userId: string, dto: UpdateProjectDto) {
+        await this.findOwned(userId, projectId)
+        return this.prisma.project.update({
+            where: { id: projectId },
+            data: {
+                ...dto
+            }
+        })
+    }
+    async remove(projectId: string, userId: string) {
+        await this.findOwned(userId, projectId)
+        return this.prisma.project.delete({
+            where: { id: projectId }
         })
     }
 }
