@@ -20,4 +20,14 @@ export class ProjectsService {
         }
         )
     }
+    findMine(userId: string) {
+        return this.prisma.project.findMany({
+            where: {
+                OR: [
+                    { ownerId: userId },
+                    { members: { some: { userId } } }
+                ]
+            }
+        })
+    }
 }
